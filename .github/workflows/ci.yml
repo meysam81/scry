@@ -31,7 +31,7 @@ jobs:
       - name: Run Prettier
         env:
           # renovate: npm=prettier
-          PRETTIER_VERSION: 3.9.10
+          PRETTIER_VERSION: 3.10.1
         run: bunx "prettier@${PRETTIER_VERSION}" -w .
       - name: Commit if changed
         if: github.event_name == 'pull_request'
