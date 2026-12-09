@@ -1,293 +1,264 @@
-# scry
+<h1 align="center">Scry</h1>
 
-<!-- TODO: uncomment when ready -->
-<!-- ![scry demo](assets/demo.gif) -->
+<p align="center">
+  <strong>Your website has problems you can't see. Scry crawls it from your terminal and lists them: SEO, security headers, performance, accessibility, structured data and TLS, in one Go binary with SARIF and JUnit output for CI.</strong>
+</p>
 
-**A fast, thorough website auditor for your terminal.**
-94 checks. 11 categories. One command.
+<p align="center">
+  <a href="https://github.com/meysam81/scry/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/meysam81/scry/ci.yml?branch=main&label=CI&logo=githubactions&logoColor=white&style=flat-square"></a>
+  <a href="https://github.com/meysam81/scry/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/meysam81/scry?label=release&logo=github&style=flat-square"></a>
+  <a href="LICENSE"><img alt="License" src="https://img.shields.io/github/license/meysam81/scry?style=flat-square"></a>
+  <a href="https://developer.mend.io/github/meysam81/scry"><img alt="Renovate" src="https://img.shields.io/badge/renovate-enabled-1f8b4c?logo=renovatebot&logoColor=white&style=flat-square"></a>
+  <br>
+  <a href="go.mod"><img alt="Go version" src="https://img.shields.io/github/go-mod/go-version/meysam81/scry?logo=go&logoColor=white&style=flat-square"></a>
+  <a href="https://github.com/meysam81/scry/releases/latest"><img alt="Binaries for Linux, macOS and Windows" src="https://img.shields.io/badge/binaries-linux%20%7C%20macOS%20%7C%20windows-2496ED?style=flat-square"></a>
+  <a href="#verify-the-image"><img alt="Image signed with cosign" src="https://img.shields.io/badge/image-signed%20with%20cosign-5b3cc4?logo=sigstore&logoColor=white&style=flat-square"></a>
+</p>
 
-[![CI](https://img.shields.io/github/actions/workflow/status/meysam81/scry/ci.yml?branch=main&label=CI&logo=githubactions&logoColor=white)](https://github.com/meysam81/scry/actions/workflows/ci.yml)
-[![Go Report Card](https://goreportcard.com/badge/github.com/meysam81/scry)](https://goreportcard.com/report/github.com/meysam81/scry)
-[![Go Reference](https://pkg.go.dev/badge/github.com/meysam81/scry.svg)](https://pkg.go.dev/github.com/meysam81/scry)
-[![Latest Release](https://img.shields.io/github/v/release/meysam81/scry?logo=github&label=release)](https://github.com/meysam81/scry/releases/latest)
-[![Go Version](https://img.shields.io/github/go-mod/go-version/meysam81/scry?logo=go)](https://github.com/meysam81/scry/blob/main/go.mod)
-[![License](https://img.shields.io/github/license/meysam81/scry)](LICENSE)
-[![Downloads](https://img.shields.io/github/downloads/meysam81/scry/total?logo=github&label=downloads)](https://github.com/meysam81/scry/releases)
+A page can return `200` and still ship without a canonical link, a Content-Security-Policy header,
+a skip-navigation link or a valid JSON-LD block, and nobody notices until rankings or a security
+review say so. Scry follows the links on your site, fetches each page, runs its checks against
+every one and prints what it found, sorted by severity. This is a shortened real run against
+`example.com` (the full report also lists the remaining info-level findings):
 
-[![Homebrew](https://img.shields.io/badge/homebrew-meysam81%2Ftap%2Fscry-FBB040?logo=homebrew&logoColor=white)](https://github.com/meysam81/homebrew-tap)
-[![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20macOS%20%7C%20Windows-blue?logo=linux&logoColor=white)](#quick-start)
-[![Last Commit](https://img.shields.io/github/last-commit/meysam81/scry?logo=github)](https://github.com/meysam81/scry/commits/main)
-[![GitHub Stars](https://img.shields.io/github/stars/meysam81/scry?style=flat&logo=github)](https://github.com/meysam81/scry/stargazers)
-[![Issues](https://img.shields.io/github/issues/meysam81/scry?logo=github)](https://github.com/meysam81/scry/issues)
+```text
+$ scry crawl https://example.com
 
-## Quick Start
+=== Scry Audit Report ===
 
-Install scry:
+URL:      https://example.com
+Pages:    1
+Duration: 0.4s
 
-```bash
-# Homebrew
-brew install meysam81/tap/scry
+┌──────────┬───────┐
+│ SEVERITY │ COUNT │
+├──────────┼───────┤
+│ Critical │     0 │
+│ Warning  │    10 │
+│ Info     │    11 │
+└──────────┴───────┘
 
-# Go
+-- Warning Issues (10) --
+
+  [security/missing-content-security-policy] https://example.com
+  -> page is missing the Content-Security-Policy header
+
+  [seo/missing-canonical] https://example.com
+  -> page is missing a canonical link
+
+  [seo/missing-meta-description] https://example.com
+  -> page is missing a meta description
+
+  [seo/title-length] https://example.com
+  -> title length is 14 characters, expected 30-60
+  ...
+```
+
+Scry fetches plain HTML over HTTP and obeys `robots.txt`. It needs no browser, account or API key
+for a normal audit (see [what needs a browser](#what-needs-a-browser)).
+
+## Quick start
+
+Install it with Go, or take a binary from the
+[releases](https://github.com/meysam81/scry/releases/latest):
+
+```sh
 go install github.com/meysam81/scry@latest
 ```
 
-Or grab a [pre-built binary](https://github.com/meysam81/scry/releases) for your platform.
-
-Run your first audit:
-
-```bash
-scry crawl https://example.com
+```sh
+curl -sSL https://github.com/meysam81/scry/releases/latest/download/scry_linux_amd64.tar.gz | tar xz scry
 ```
 
-That's it. You'll get a colorized terminal report with a site health score,
-categorized issues, and actionable recommendations.
+Releases have archives for Linux (`amd64`, `arm64`, `i386`), macOS (`amd64`, `arm64`) and Windows
+(`amd64`, `arm64`, `i386`, as `.zip`). Each release lists SHA-256 sums in `checksums.txt`. Or run
+the container image (release images are distroless and run as a non-root user):
 
-## Why Scry
+```sh
+docker run --rm ghcr.io/meysam81/scry:v<version> crawl https://example.com
+```
 
-### For SEO professionals
+Then audit your own site:
 
-- **94 audit checks** across SEO, structured data, hreflang, links, images, performance, security, accessibility, health, external links, and TLS
-- **Site health score** (0-100) with per-category breakdowns
-- **Structured data validation** for 9 Schema.org types (Article, Product, FAQPage, LocalBusiness, BreadcrumbList, Event, Recipe, VideoObject, BlogPosting)
-- **Hreflang cross-validation** with return-link and x-default checks
-- **Content quality metrics** - reading level, word count, content-to-HTML ratio, thin content detection
-- **Content duplication** - SimHash near-duplicate and exact-duplicate detection
-- **Internal PageRank** - see which pages concentrate link equity
+```sh
+scry crawl https://your-site.example
+```
 
-### For developers
-
-- **CI/CD native** - SARIF for GitHub PR annotations, JUnit for Jenkins/GitLab, `--fail-on critical` for exit codes
-- **Baseline comparison** - track regressions across deploys with `--save-baseline` / `--compare-baseline`
-- **9 output formats** - terminal, JSON, CSV, Markdown, HTML, SARIF, JUnit, JSONL, PDF
-- **Custom rules** - write your own checks with CEL expressions
-- **Prometheus metrics** - push audit results to Pushgateway for dashboards and alerting
-- **Watch mode** - re-run checks on interval during development
-
-## What Scry Checks
-
-| Category        | Checks      | Highlights                                                                 |
-| --------------- | ----------- | -------------------------------------------------------------------------- |
-| SEO             | 18          | title, meta description, canonical, Open Graph, viewport, duplicate titles |
-| Performance     | 14          | HTML size, compression, render-blocking, DOM size, cache headers, HTTP/2   |
-| Security        | 13          | HSTS, CSP, cookies, CORS, SRI, security.txt                                |
-| Accessibility   | 13          | form labels, ARIA, landmarks, heading hierarchy, keyboard, video captions  |
-| Health          | 9           | 4xx/5xx, TTFB, redirect chains, mixed content, charset                     |
-| Images          | 8           | alt text, broken src, large images, lazy loading, responsive, WebP/AVIF    |
-| Links           | 5           | broken internal, orphan pages, deep pages, generic anchor text             |
-| Structured Data | 5 + 10 deep | JSON-LD for 9 Schema.org types, date/URL validation, microdata detection   |
-| TLS             | 5           | weak protocol, certificate expiry, self-signed, hostname mismatch          |
-| Hreflang        | 4           | language codes, x-default, return links, self-reference                    |
-| External Links  | 3           | broken outbound, redirects, timeouts                                       |
-
-> See the full [Checks Catalog](docs/checks-catalog.md) for every check with severity levels.
+A crawl follows links from the URL you give it, up to 5 levels deep and 500 pages by default
+(`--depth`, `--max-pages`). To audit one page, use `scry check <url>`.
 
 ## Commands
 
-**`scry crawl <url>`** - Crawl and audit an entire site.
+| Command                 | What it does                                                             |
+| ----------------------- | ------------------------------------------------------------------------ |
+| `scry crawl <url>`      | Crawl a site from a seed URL and audit every page it finds               |
+| `scry check <url>`      | Audit a single page; `--watch` re-runs it every `--watch-interval` (30s) |
+| `scry lighthouse <url>` | Run Lighthouse through the PageSpeed Insights API; takes `--psi-key`     |
+| `scry validate`         | Print the configuration scry resolved from flags, env and `scry.yml`     |
 
-```bash
-scry crawl https://example.com --output json,html --output-file report
+Options worth knowing:
+
+| Flag                                     | Command      | Meaning                                                    |
+| ---------------------------------------- | ------------ | ---------------------------------------------------------- |
+| `--depth`, `--max-pages`                 | crawl        | How far and how many pages (defaults 5 and 500)            |
+| `--include`, `--exclude`                 | crawl        | Glob patterns for URLs to crawl or skip, repeatable        |
+| `--rate-limit`, `--concurrency`          | crawl        | Requests per second (50) and parallel fetchers (10)        |
+| `--ignore-robots`                        | crawl        | Crawl paths that `robots.txt` disallows                    |
+| `--filter-category`, `--filter-severity` | crawl, check | Only report some categories (`seo,security`) or severities |
+| `--rules`                                | crawl, check | A YAML file of [custom rules](#custom-rules)               |
+| `--save-baseline`, `--compare-baseline`  | crawl        | See [baselines](#baselines)                                |
+| `--metrics-push`                         | crawl        | Push results to a [Prometheus Pushgateway](#prometheus)    |
+| `--output`, `-o`                         | all          | One or more [output formats](#output-formats)              |
+| `--output-file`                          | all          | Where to write non-terminal output                         |
+| `--fail-on`                              | all          | Exit 1 at `critical`, `warning` or `any` finding           |
+| `--config`                               | all          | Path to a `scry.yml`                                       |
+
+`scry <command> --help` lists the rest.
+
+## What it checks
+
+Every finding has a check name (`seo/missing-canonical`), a severity (critical, warning or info), a
+URL and a message. The categories are `seo`, `health`, `performance`, `security`, `accessibility`,
+`images`, `links`, `external-links`, `hreflang`, `structured-data` and `tls`, and
+`--filter-category` takes those names. [docs/checks-catalog.md](docs/checks-catalog.md) lists every
+check with its severity.
+
+Beyond one-page checks, some run across the whole crawl: duplicate titles, orphan pages, pages deep
+in the link graph, and hreflang return links and `x-default`. The structured-data checks parse
+JSON-LD and validate it against bundled Schema.org type definitions and Google's Rich Results
+requirements, and flag microdata they do not validate.
+
+## Output formats
+
+`--output` takes a comma-separated list of `terminal`, `json`, `csv`, `markdown`, `html`, `sarif`,
+`junit`, `jsonl` and `pdf`.
+
+```sh
+scry crawl https://your-site.example --output terminal,json,html --output-file report
 ```
 
-**`scry check <url>`** - Audit a single page.
+With more than one format, scry appends the extension (`report.json`, `report.html`) and prints
+the `terminal` report to stdout. With a single format, `--output-file` is used exactly as written,
+so name it `results.sarif` yourself.
 
-```bash
-scry check https://example.com/blog/post --filter-category seo,performance
-```
+## In CI
 
-**`scry lighthouse <url>`** - Run Lighthouse analysis.
-
-```bash
-scry lighthouse https://example.com --psi-key $PSI_API_KEY
-```
-
-**`scry validate`** - Validate your configuration file.
-
-```bash
-scry validate
-```
-
-## Output Formats
-
-| Format   | Flag                | Use case                                        |
-| -------- | ------------------- | ----------------------------------------------- |
-| Terminal | `--output terminal` | Human-readable, colorized tables                |
-| JSON     | `--output json`     | Machine-readable, API integrations              |
-| CSV      | `--output csv`      | Spreadsheets, data analysis                     |
-| Markdown | `--output markdown` | Documentation, wikis                            |
-| HTML     | `--output html`     | Self-contained visual report                    |
-| SARIF    | `--output sarif`    | GitHub/GitLab PR annotations                    |
-| JUnit    | `--output junit`    | CI test result integration                      |
-| JSONL    | `--output jsonl`    | Streaming, log pipelines                        |
-| PDF      | `--output pdf`      | Client deliverables (requires headless browser) |
-
-Combine formats in a single run:
-
-```bash
-scry crawl https://example.com --output terminal,json,html --output-file report
-```
-
-## CI/CD Integration
-
-### GitHub Actions
+`--fail-on critical` (or `warning`, or `any`) makes scry exit with status 1 when a finding meets
+the threshold. SARIF goes to GitHub code scanning, JUnit to GitLab and Jenkins test reports:
 
 ```yaml
-- name: Audit website
+- name: Audit the site
   run: |
     go install github.com/meysam81/scry@latest
-    scry crawl ${{ vars.SITE_URL }} \
-      --output sarif,terminal \
-      --output-file results \
-      --fail-on critical
+    scry crawl ${{ vars.SITE_URL }} --output sarif,terminal --output-file results --fail-on critical
 
 - name: Upload SARIF
   if: always()
-  uses: github/codeql-action/upload-sarif@v3
+  uses: github/codeql-action/upload-sarif@v4
   with:
     sarif_file: results.sarif
 ```
 
-### GitLab CI
+The upload job needs the `security-events: write` permission.
+[examples/gitlab-ci.yml](examples/gitlab-ci.yml) is the GitLab equivalent.
 
-```yaml
-website-audit:
-  image: golang:latest
-  script:
-    - go install github.com/meysam81/scry@latest
-    - scry crawl $AUDIT_URL --output terminal,json --output-file audit-report --fail-on critical
-  artifacts:
-    paths:
-      - audit-report.*
-    when: always
+### Baselines
+
+A baseline lets CI fail only on what a change introduced:
+
+```sh
+scry crawl https://your-site.example --save-baseline baseline.json
+scry crawl https://your-site.example --compare-baseline baseline.json
 ```
 
-### Baseline Comparison
+The second run reports only issues that are not in the baseline, matched by check name and URL.
+Resolved and unchanged issues are counted in the log, not listed in the report.
 
-Track regressions across deploys:
+## Custom rules
 
-```bash
-# Save a baseline after deploy
-scry crawl https://example.com --save-baseline baseline.json
-
-# Compare on next run
-scry crawl https://example.com --compare-baseline baseline.json
-```
-
-New issues are flagged, resolved issues are reported, and existing issues stay quiet.
-
-## Advanced Features
-
-### Custom Rules (CEL)
-
-Write audit rules in YAML using Common Expression Language:
+A rules file adds your own checks as [CEL](https://cel.dev) expressions over a `page` with `url`,
+`status_code`, `content_type`, `headers`, `body`, `links`, `assets`, `depth`, `fetch_duration_ms`
+and `in_sitemap`:
 
 ```yaml
-# rules/my-rules.yml
 rules:
   - name: "custom/missing-csp"
     severity: warning
     condition: |
-      page.status_code == 200 &&
-      !('content-security-policy' in page.headers)
+      page.status_code == 200 && !('content-security-policy' in page.headers)
     message: "Missing Content-Security-Policy header"
 ```
 
-```bash
-scry crawl https://example.com --rules rules/my-rules.yml
+```sh
+scry crawl https://your-site.example --rules rules.yml
 ```
 
-### Parallel Domain Crawling
+[rules/examples/security-headers.yml](rules/examples/security-headers.yml) has more, including a
+`match` glob to limit a rule to some URLs.
 
-Audit multiple domains at once:
+## Prometheus
 
-```bash
-scry crawl --urls-file domains.txt --parallel-domains 4
-```
-
-### Checkpoint & Resume
-
-Interrupt large crawls and pick up where you left off:
-
-```bash
-scry crawl https://large-site.com --checkpoint crawl.json
-# Ctrl+C, then later:
-scry crawl https://large-site.com --resume crawl.json
-```
-
-### Incremental Crawling
-
-Only re-crawl pages that changed since the last run:
-
-```bash
-scry crawl https://example.com --incremental cache.json
-```
-
-### Prometheus Metrics
-
-Push audit results to a Prometheus Pushgateway:
-
-```bash
-scry crawl https://example.com --metrics-push http://pushgateway:9091
-```
-
-### Watch Mode
-
-Re-run a single-page audit on interval during development:
-
-```bash
-scry check https://localhost:3000 --watch --filter-category seo
-```
+`--metrics-push http://pushgateway:9091` pushes the result of a crawl to a Pushgateway under the
+job `scry`: crawl duration, issue counts by category and severity, and a 0 to 100 health score
+(100 minus 10 per critical, 3 per warning and 1 per info finding).
 
 ## Configuration
 
-Scry reads configuration from three sources (highest precedence first):
-
-1. **CLI flags**
-2. **Environment variables** (`SCRY_*`)
-3. **`scry.yml` config file**
-
-Minimal example:
+Settings come from, highest first: command-line flags, `SCRY_*` environment variables, a
+`scry.yml` (`--config`, else the current directory, else your home directory), then defaults.
 
 ```yaml
 # scry.yml
 crawl:
   max_depth: 3
   max_pages: 200
-  concurrency: 8
   exclude:
     - "/admin/*"
-    - "/api/*"
-
 output:
-  formats:
-    - terminal
-    - json
+  formats: [terminal, json]
   file: report
   fail_on: critical
 ```
 
-Validate your config without crawling:
+`scry validate` prints what scry resolved. Every variable and key is in
+[docs/configuration.md](docs/configuration.md).
 
-```bash
-scry validate
+## What needs a browser
+
+Nothing in a default run does. Scry reads the HTML your server returns, so a page built entirely by
+JavaScript looks empty to it. Three options bring in a browser:
+
+- `--browser` renders pages through a headless Chromium. It connects to the Browserless endpoint
+  named by `--browserless-url` (default `http://localhost:3000`), so you run that yourself.
+- `--output pdf` launches a headless browser to print the HTML report to PDF.
+- `scry lighthouse` calls Google's PageSpeed Insights API, not a local browser. Google rate-limits
+  calls without a key (a keyless run got HTTP 429), so pass `--psi-key`. `--mode browserless`
+  uses a Browserless endpoint instead (`SCRY_BROWSERLESS_URL`).
+
+## Verify the image
+
+Release images are published for `linux/amd64` and `linux/arm64`, signed with
+[cosign](https://docs.sigstore.dev/cosign/system_config/installation/) without a long-lived key:
+
+```sh
+cosign verify ghcr.io/meysam81/scry:v<version> \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  --certificate-identity https://github.com/meysam81/scry/.github/workflows/ci.yml@refs/heads/main
 ```
 
-> See the full [Configuration Reference](docs/configuration.md) for all options.
+`ghcr.io/meysam81/scry:latest` is the newest CI build of `main`, not the newest release. Pin a
+release tag in production.
 
-## Contributing
+## Contributing and security
 
-Contributions are welcome!
-
-```bash
-git clone https://github.com/meysam81/scry.git
-cd scry
-go build
-go test -race ./...
-```
-
-Please open an issue before submitting large changes.
+Bug reports and fixes are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Please report
+vulnerabilities privately, as [SECURITY.md](SECURITY.md) describes.
 
 ## License
 
-[Apache 2.0](LICENSE)
+[Apache-2.0](LICENSE).
+
+---
+
+If Scry found something on your site you did not know about, a
+[star](https://github.com/meysam81/scry) helps other people find it.
