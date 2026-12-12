@@ -288,7 +288,9 @@ jobs:
         with:
           distribution: goreleaser
           version: "~> v2"
-          args: release --clean
+          # Without the HOMEBREW_TAP_GITHUB_TOKEN secret the release still
+          # ships; only the brew cask and the nix package are skipped.
+          args: release --clean ${{ secrets.HOMEBREW_TAP_GITHUB_TOKEN == '' && '--skip=homebrew,nix' || '' }}
         env:
           BUILDKIT_MULTI_PLATFORM: "${{ vars.BUILDKIT_MULTI_PLATFORM }}"
           DISABLE_SBOM: "${{ vars.DISABLE_SBOM }}"
