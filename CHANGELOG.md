@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.0.5](https://github.com/meysam81/scry/compare/v0.0.4...v0.0.5) (2026-12-14)
+
+
+### CI
+
+* run go test on pull requests and pushes again ([#70](https://github.com/meysam81/scry/issues/70)) ([beaa941](https://github.com/meysam81/scry/commit/beaa94144f5a663c8b54bbf3668cf3c696d2eb8f))
+
+
+### Documentation
+
+* re-record the README screencast on v0.0.4 ([#68](https://github.com/meysam81/scry/issues/68)) ([c39b089](https://github.com/meysam81/scry/commit/c39b089bc714434836220f5f120082ced8948145))
+* show the screencast's report within three seconds ([#71](https://github.com/meysam81/scry/issues/71)) ([0c96bba](https://github.com/meysam81/scry/commit/0c96bbae10c62bc1c3bff1e676cdd48f6c63a5ee))
+
 ## [0.0.4](https://github.com/meysam81/scry/compare/v0.0.3...v0.0.4) (2026-12-14)
 
 
