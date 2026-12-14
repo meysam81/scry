@@ -6,6 +6,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -14,13 +15,26 @@ import (
 var scryBin string
 
 func TestMain(m *testing.M) {
-	cmd := exec.Command("/etc/profiles/per-user/meysam/bin/go", "build", "-o", "/tmp/scry-test-bin", ".")
-	cmd.Dir = "/home/meysam/codes/personal/scry"
-	if out, err := cmd.CombinedOutput(); err != nil {
-		panic("build failed: " + string(out))
+	os.Exit(run(m))
+}
+
+// run builds the binary from the repository this package lives in (two levels
+// up from the test's working directory) into a temp dir, so the suite works
+// from any checkout location.
+func run(m *testing.M) int {
+	dir, err := os.MkdirTemp("", "scry-integration-")
+	if err != nil {
+		panic("temp dir: " + err.Error())
 	}
-	scryBin = "/tmp/scry-test-bin"
-	os.Exit(m.Run())
+	defer func() { _ = os.RemoveAll(dir) }()
+
+	scryBin = filepath.Join(dir, "scry")
+	cmd := exec.Command("go", "build", "-o", scryBin, ".")
+	cmd.Dir = filepath.Join("..", "..")
+	if out, err := cmd.CombinedOutput(); err != nil {
+		panic("build failed: " + err.Error() + "\n" + string(out))
+	}
+	return m.Run()
 }
 
 func startTestServer() *httptest.Server {
