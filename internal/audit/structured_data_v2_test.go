@@ -156,20 +156,24 @@ func TestDeepStructuredDataChecker_Check(t *testing.T) {
 				return
 			}
 
-			found := false
+			// The schema validator emits one finding per missing field, so
+			// wantSubstr need only appear in one of them.
+			found, substrSeen := false, tt.wantSubstr == ""
 			for _, iss := range issues {
 				if iss.CheckName == tt.wantCheck {
 					found = true
 					if iss.Severity != tt.wantSev {
 						t.Errorf("expected severity %s, got %s", tt.wantSev, iss.Severity)
 					}
-					if tt.wantSubstr != "" && !strings.Contains(iss.Message, tt.wantSubstr) {
-						t.Errorf("expected message containing %q, got %q", tt.wantSubstr, iss.Message)
+					if strings.Contains(iss.Message, tt.wantSubstr) {
+						substrSeen = true
 					}
 				}
 			}
 			if !found {
 				t.Errorf("expected issue %s not found in %+v", tt.wantCheck, issues)
+			} else if !substrSeen {
+				t.Errorf("no %s issue contains %q in %+v", tt.wantCheck, tt.wantSubstr, issues)
 			}
 		})
 	}
@@ -770,20 +774,24 @@ func TestDeepStructuredDataChecker_TypeRequiredFields(t *testing.T) {
 				return
 			}
 
-			found := false
+			// The schema validator emits one finding per missing field, so
+			// wantSubstr need only appear in one of them.
+			found, substrSeen := false, tt.wantSubstr == ""
 			for _, iss := range issues {
 				if iss.CheckName == tt.wantCheck {
 					found = true
 					if iss.Severity != tt.wantSev {
 						t.Errorf("expected severity %s, got %s", tt.wantSev, iss.Severity)
 					}
-					if tt.wantSubstr != "" && !strings.Contains(iss.Message, tt.wantSubstr) {
-						t.Errorf("expected message containing %q, got %q", tt.wantSubstr, iss.Message)
+					if strings.Contains(iss.Message, tt.wantSubstr) {
+						substrSeen = true
 					}
 				}
 			}
 			if !found {
 				t.Errorf("expected issue %s not found in %+v", tt.wantCheck, issues)
+			} else if !substrSeen {
+				t.Errorf("no %s issue contains %q in %+v", tt.wantCheck, tt.wantSubstr, issues)
 			}
 		})
 	}
