@@ -12,7 +12,7 @@ Set Height 800
 Set Padding 28
 Set WindowBar Colorful
 Set BorderRadius 10
-Set TypingSpeed 35ms
+Set TypingSpeed 20ms
 Set WaitPattern /\$\s*$/
 Set WaitTimeout 60s
 # Dracula on the logo's slate, as in the listing screenshots.
@@ -26,9 +26,14 @@ Enter
 Show
 
 Type "scry -l warn crawl https://meysam.io --max-pages 30 | less -R"
-Sleep 500ms
+Sleep 300ms
 Enter
+# Half a second of the real wait, then a cut to the report; its Duration line
+# says how long the crawl actually took.
+Sleep 500ms
+Hide
 Wait+Screen /SEVERITY/
+Show
 Sleep 5s
 Screenshot store/demo.png
 Type "/missing-content-security-policy"
