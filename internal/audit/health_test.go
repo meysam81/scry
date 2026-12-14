@@ -79,6 +79,17 @@ func TestHealthChecker_Check(t *testing.T) {
 			wantIssue: false,
 		},
 		{
+			name: "single redirect to final URL is not a loop",
+			page: &model.Page{
+				URL:           "https://example.com/blog/",
+				StatusCode:    200,
+				RedirectChain: []string{"https://example.com/blog"},
+				Headers:       http.Header{},
+			},
+			wantCheck: "health/redirect-loop",
+			wantIssue: false,
+		},
+		{
 			name: "redirect loop",
 			page: &model.Page{
 				URL:           "https://example.com/loop",
@@ -274,6 +285,17 @@ func TestHealthChecker_Check(t *testing.T) {
 				StatusCode:  200,
 				ContentType: "text/html; charset=utf-8",
 				Headers:     http.Header{},
+			},
+			wantCheck: "health/missing-charset",
+			wantIssue: false,
+		},
+		{
+			name: "charset in raw header, bare media type no issue",
+			page: &model.Page{
+				URL:         "https://example.com",
+				StatusCode:  200,
+				ContentType: "text/html",
+				Headers:     http.Header{"Content-Type": []string{"text/html; charset=utf-8"}},
 			},
 			wantCheck: "health/missing-charset",
 			wantIssue: false,

@@ -405,9 +405,13 @@ func (c *PerformanceChecker) checkUnminifiedResources(doc *html.Node, pageURL st
 	return issues
 }
 
-// checkNoHTTP2 heuristically detects the absence of HTTP/2 or HTTP/3 support
-// by looking for Alt-Svc headers indicating h2/h3.
+// checkNoHTTP2 flags pages not served over HTTP/2 or later. The negotiated
+// protocol decides; Alt-Svc (h2/h3 advertised) is a secondary signal and the
+// only one when the protocol is unknown (ProtoMajor 0).
 func (c *PerformanceChecker) checkNoHTTP2(page *model.Page) []model.Issue {
+	if page.ProtoMajor >= 2 {
+		return nil
+	}
 	altSvc := strings.ToLower(page.Headers.Get("Alt-Svc"))
 	if strings.Contains(altSvc, "h2") || strings.Contains(altSvc, "h3") {
 		return nil
@@ -416,6 +420,6 @@ func (c *PerformanceChecker) checkNoHTTP2(page *model.Page) []model.Issue {
 		CheckName: "performance/no-http2",
 		Severity:  model.SeverityInfo,
 		URL:       page.URL,
-		Message:   "no Alt-Svc header indicating HTTP/2 or HTTP/3 support detected",
+		Message:   "page was not served over HTTP/2 or HTTP/3 and no Alt-Svc header advertises it",
 	}}
 }

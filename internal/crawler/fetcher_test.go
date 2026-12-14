@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"testing"
 	"time"
 
@@ -68,6 +69,13 @@ func TestHTTPFetcher_RedirectChain(t *testing.T) {
 
 	if len(page.RedirectChain) != 2 {
 		t.Fatalf("redirect chain length = %d, want 2; chain = %v", len(page.RedirectChain), page.RedirectChain)
+	}
+	// The chain lists the URLs that redirected, not the final URL.
+	if want := []string{srv.URL + "/a", srv.URL + "/b"}; !slices.Equal(page.RedirectChain, want) {
+		t.Errorf("redirect chain = %v, want %v", page.RedirectChain, want)
+	}
+	if slices.Contains(page.RedirectChain, page.URL) {
+		t.Errorf("final URL %s must not be in its own redirect chain", page.URL)
 	}
 	if page.StatusCode != 200 {
 		t.Errorf("final status = %d, want 200", page.StatusCode)
@@ -214,5 +222,30 @@ func TestNewFetcher_BrowserModeFailsWithoutBrowser(t *testing.T) {
 	_, _, err := NewFetcher(cfg, logger.Nop())
 	if err == nil {
 		t.Fatal("expected error when connecting to invalid browserless URL")
+	}
+}
+
+func TestHTTPFetcher_NegotiatesHTTP2(t *testing.T) {
+	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = w.Write([]byte("ok"))
+	}))
+	srv.EnableHTTP2 = true
+	srv.StartTLS()
+	defer srv.Close()
+
+	f := NewHTTPFetcher("test-agent/1.0", 5*time.Second, logger.Nop())
+	f.allowPrivate = true
+	f.transport.TLSClientConfig = srv.Client().Transport.(*http.Transport).TLSClientConfig
+	f.transport.ForceAttemptHTTP2 = true
+	page, err := f.Fetch(context.Background(), srv.URL)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if page.ProtoMajor != 2 {
+		t.Errorf("ProtoMajor = %d, want 2", page.ProtoMajor)
+	}
+	if got := page.Headers.Get("Content-Type"); got != "text/html; charset=utf-8" {
+		t.Errorf("raw Content-Type = %q", got)
 	}
 }

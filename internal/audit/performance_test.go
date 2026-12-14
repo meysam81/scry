@@ -579,6 +579,21 @@ func TestPerformanceChecker_Check(t *testing.T) {
 			wantIssue: false,
 		},
 		{
+			name: "served over HTTP/2 without alt-svc no issue",
+			page: &model.Page{
+				URL:         "https://example.com",
+				ContentType: "text/html",
+				Body:        []byte(`<html><head></head><body></body></html>`),
+				ProtoMajor:  2,
+				Headers: http.Header{
+					"Content-Encoding": []string{"gzip"},
+					"Cache-Control":    []string{"max-age=3600"},
+				},
+			},
+			wantCheck: "performance/no-http2",
+			wantIssue: false,
+		},
+		{
 			name: "has h3 alt-svc no issue",
 			page: &model.Page{
 				URL:         "https://example.com",

@@ -46,7 +46,7 @@ Severity levels: **Critical** (must fix), **Warning** (should investigate), **In
 | `performance/missing-cache-headers`  | Warning  | Response has no `Cache-Control` header                                                  |
 | `performance/excessive-webfonts`     | Warning  | Page has more than 4 `@font-face` declarations in inline styles                         |
 | `performance/unminified-resources`   | Info     | Inline `<script>` appears to contain unminified code (comments or excessive whitespace) |
-| `performance/no-http2`               | Info     | No `Alt-Svc` header indicating HTTP/2 or HTTP/3 support detected                        |
+| `performance/no-http2`               | Info     | Response not served over HTTP/2 or later and no `Alt-Svc` advertises it                 |
 
 ## Health
 
