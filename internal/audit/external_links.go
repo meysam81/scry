@@ -217,8 +217,8 @@ func (c *ExternalLinkChecker) CheckSite(ctx context.Context, pages []*model.Page
 }
 
 // checkExternalURL performs a HEAD request and returns the result. Many hosts
-// refuse HEAD (403, 405, 429) or drop the connection, so those cases are retried
-// once with GET. A 429 that survives the GET means the host is rate-limiting us,
+// refuse or mishandle HEAD (any 4xx) or drop the connection, so those cases are
+// confirmed once with GET. A 429 that survives the GET means the host is rate-limiting us,
 // not that the link is broken: it is reported as not checked.
 func (c *ExternalLinkChecker) checkExternalURL(ctx context.Context, targetURL string) externalLinkResult {
 	res := c.doExternal(ctx, http.MethodHead, targetURL)
@@ -237,11 +237,8 @@ func headRefused(res externalLinkResult) bool {
 	if res.err != nil {
 		return true
 	}
-	switch res.statusCode {
-	case http.StatusForbidden, http.StatusMethodNotAllowed, http.StatusTooManyRequests:
-		return true
-	}
-	return false
+	// Some hosts answer HEAD with an error (404 included) but serve GET.
+	return res.statusCode >= 400 && res.statusCode < 500
 }
 
 // doExternal issues one request with the given method.

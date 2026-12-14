@@ -40,12 +40,14 @@ func (f *Frontier) Add(rawURL string, depth int) bool {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 
-	if f.seen[rawURL] {
-		return false
-	}
-
 	parsed, err := url.Parse(rawURL)
 	if err != nil {
+		return false
+	}
+	parsed = normalizeURL(parsed)
+	rawURL = parsed.String()
+
+	if f.seen[rawURL] {
 		return false
 	}
 
@@ -134,4 +136,14 @@ func (f *Frontier) matchesPatterns(path string) bool {
 	}
 
 	return true
+}
+
+// normalizeRawURL applies normalizeURL to a URL string, returning it unchanged
+// when it does not parse.
+func normalizeRawURL(raw string) string {
+	u, err := url.Parse(raw)
+	if err != nil {
+		return raw
+	}
+	return normalizeURL(u).String()
 }

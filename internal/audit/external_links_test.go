@@ -357,7 +357,8 @@ func TestExternalLinkChecker_HeadRefusedRetriesGet(t *testing.T) {
 		{"HEAD 429 then GET 200", 429, 200, ""},
 		{"HEAD 429 then GET 429 is not checked", 429, 429, ""},
 		{"HEAD 403 then GET 404 stays broken", 403, 404, "HTTP 404"},
-		{"HEAD 404 is not retried", 404, 200, "HTTP 404"},
+		{"HEAD 404 then GET 200 is not broken", 404, 200, ""},
+		{"HEAD 404 then GET 404 stays broken", 404, 404, "HTTP 404"},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

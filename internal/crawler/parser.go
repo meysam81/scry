@@ -48,6 +48,10 @@ func ParseHTML(base *url.URL, body []byte) (links []string, assets []string) {
 				}
 			}
 		case "link":
+			// Resource hints name an origin, not a document: never a link target.
+			if hint := strings.ToLower(getAttr(token, "rel")); strings.Contains(hint, "preconnect") || strings.Contains(hint, "dns-prefetch") {
+				continue
+			}
 			if href := getAttr(token, "href"); href != "" {
 				if resolved, ok := resolveURL(base, href); ok {
 					assets = append(assets, resolved)
@@ -110,5 +114,16 @@ func resolveURL(base *url.URL, raw string) (string, bool) {
 	resolved.Fragment = ""
 	resolved.RawFragment = ""
 
-	return resolved.String(), true
+	return normalizeURL(resolved).String(), true
+}
+
+// normalizeURL gives an empty path the "/" it means on the wire, so that
+// https://example.com and https://example.com/ are one URL.
+func normalizeURL(u *url.URL) *url.URL {
+	if u.Path == "" && u.Opaque == "" && u.Host != "" {
+		c := *u
+		c.Path = "/"
+		return &c
+	}
+	return u
 }
