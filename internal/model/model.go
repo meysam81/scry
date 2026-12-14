@@ -65,10 +65,16 @@ type Issue struct {
 
 // Page holds the fetched data and metadata for a single web page.
 type Page struct {
-	URL           string        `json:"url"`
-	StatusCode    int           `json:"status_code"`
-	ContentType   string        `json:"content_type"`
-	RedirectChain []string      `json:"redirect_chain,omitempty"`
+	URL         string `json:"url"`
+	StatusCode  int    `json:"status_code"`
+	ContentType string `json:"content_type"`
+	// RedirectChain lists the URLs that redirected, oldest first, ending with
+	// the one that led to URL. It excludes the final URL and is empty when
+	// no redirect happened.
+	RedirectChain []string `json:"redirect_chain,omitempty"`
+	// ProtoMajor is the HTTP major version the response came over (1, 2, 3);
+	// zero when unknown, e.g. browser-fetched pages.
+	ProtoMajor    int           `json:"proto_major,omitempty"`
 	Body          []byte        `json:"-"`
 	Headers       http.Header   `json:"headers,omitempty"`
 	Links         []string      `json:"links,omitempty"`

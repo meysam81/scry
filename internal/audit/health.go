@@ -173,13 +173,18 @@ func (c *HealthChecker) checkHTTPSRedirectNotPermanent(page *model.Page) []model
 }
 
 func (c *HealthChecker) checkMissingCharset(page *model.Page) []model.Issue {
-	ct := strings.ToLower(page.ContentType)
+	// page.ContentType is the bare media type; the charset lives in the raw header.
+	raw := page.Headers.Get("Content-Type")
+	if raw == "" {
+		raw = page.ContentType
+	}
+	ct := strings.ToLower(raw)
 	if strings.Contains(ct, "text/html") && !strings.Contains(ct, "charset") {
 		return []model.Issue{{
 			CheckName: "health/missing-charset",
 			Severity:  model.SeverityWarning,
 			URL:       page.URL,
-			Message:   fmt.Sprintf("Content-Type header is missing charset: %s", page.ContentType),
+			Message:   fmt.Sprintf("Content-Type header is missing charset: %s", raw),
 		}}
 	}
 	return nil

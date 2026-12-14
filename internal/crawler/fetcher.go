@@ -87,7 +87,12 @@ func (f *HTTPFetcher) Fetch(ctx context.Context, rawURL string) (*model.Page, er
 				return fmt.Errorf("redirect to unsafe URL: %s", target)
 			}
 			seen[target] = true
-			redirectChain = append(redirectChain, target)
+			// via holds every request made so far, oldest first. Those are the
+			// URLs that redirected; the final URL is page.URL, not part of the chain.
+			redirectChain = redirectChain[:0]
+			for _, r := range via {
+				redirectChain = append(redirectChain, r.URL.String())
+			}
 			return nil
 		},
 	}
@@ -128,6 +133,7 @@ func (f *HTTPFetcher) Fetch(ctx context.Context, rawURL string) (*model.Page, er
 		URL:           resp.Request.URL.String(),
 		StatusCode:    resp.StatusCode,
 		ContentType:   parseContentType(resp.Header.Get("Content-Type")),
+		ProtoMajor:    resp.ProtoMajor,
 		Body:          body,
 		Headers:       resp.Header,
 		RedirectChain: redirectChain,
