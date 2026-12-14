@@ -337,3 +337,46 @@ func TestDedupStrings(t *testing.T) {
 		}
 	}
 }
+
+func TestExternalLinkChecker_HeadRefusedRetriesGet(t *testing.T) {
+	handler := func(headStatus, getStatus int) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if r.Method == http.MethodHead {
+				w.WriteHeader(headStatus)
+				return
+			}
+			w.WriteHeader(getStatus)
+		})
+	}
+	tests := []struct {
+		name       string
+		head, get  int
+		wantBroken string // "" means no broken issue
+	}{
+		{"HEAD 403 then GET 200", 403, 200, ""},
+		{"HEAD 429 then GET 200", 429, 200, ""},
+		{"HEAD 429 then GET 429 is not checked", 429, 429, ""},
+		{"HEAD 403 then GET 404 stays broken", 403, 404, "HTTP 404"},
+		{"HEAD 404 is not retried", 404, 200, "HTTP 404"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			srv := httptest.NewServer(handler(tt.head, tt.get))
+			defer srv.Close()
+			checker := NewExternalLinkChecker()
+			checker.allowPrivate = true
+			issues := checker.CheckSite(context.Background(), []*model.Page{
+				{URL: "https://seed.example.com", Links: []string{srv.URL + "/p"}},
+			})
+			if tt.wantBroken == "" {
+				if len(issues) != 0 {
+					t.Fatalf("expected no issues, got %+v", issues)
+				}
+				return
+			}
+			if len(issues) != 1 || !strings.Contains(issues[0].Message, tt.wantBroken) {
+				t.Fatalf("expected one issue containing %q, got %+v", tt.wantBroken, issues)
+			}
+		})
+	}
+}

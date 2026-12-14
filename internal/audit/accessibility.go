@@ -111,12 +111,22 @@ func (c *AccessibilityChecker) checkFormLabels(doc *html.Node, url string) []mod
 	return issues
 }
 
-// checkEmptyLinks reports <a> elements with no text content and no aria-label.
+// checkEmptyLinks reports <a href> elements with no text content and no aria-label.
 func (c *AccessibilityChecker) checkEmptyLinks(doc *html.Node, url string) []model.Issue {
 	var issues []model.Issue
 
 	for _, a := range findNodes(doc, "a") {
+		// Without href an <a> is a named anchor, not a link.
+		if _, ok := getAttr(a, "href"); !ok {
+			continue
+		}
 		if v, ok := getAttr(a, "aria-label"); ok && strings.TrimSpace(v) != "" {
+			continue
+		}
+		if v, ok := getAttr(a, "title"); ok && strings.TrimSpace(v) != "" {
+			continue
+		}
+		if hasLabelledBy(doc, a) {
 			continue
 		}
 
@@ -495,6 +505,36 @@ func isDescendantOf(n *html.Node, tag string) bool {
 		}
 	}
 	return false
+}
+
+// hasLabelledBy reports whether n has an aria-labelledby that points at an
+// element with text.
+func hasLabelledBy(doc, n *html.Node) bool {
+	ids, ok := getAttr(n, "aria-labelledby")
+	if !ok {
+		return false
+	}
+	for _, id := range strings.Fields(ids) {
+		if target := findByID(doc, id); target != nil && strings.TrimSpace(textContent(target)) != "" {
+			return true
+		}
+	}
+	return false
+}
+
+// findByID returns the first element under n with the given id.
+func findByID(n *html.Node, id string) *html.Node {
+	if n.Type == html.ElementNode {
+		if v, ok := getAttr(n, "id"); ok && v == id {
+			return n
+		}
+	}
+	for c := n.FirstChild; c != nil; c = c.NextSibling {
+		if r := findByID(c, id); r != nil {
+			return r
+		}
+	}
+	return nil
 }
 
 // hasImgWithAlt returns true if n contains at least one <img> with a non-empty alt.
