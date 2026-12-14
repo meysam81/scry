@@ -109,3 +109,15 @@ func TestParseHTML_SkipsSpecialSchemes(t *testing.T) {
 		t.Errorf("link = %q, want %q", links[0], "http://example.com/valid")
 	}
 }
+
+func TestResolveURL_EncodesSpacesInQuery(t *testing.T) {
+	base, _ := url.Parse("https://example.com/")
+	got, ok := resolveURL(base, `http://www.google.com/search?btnI=I'm Feeling Lucky&q=a"b`)
+	if !ok {
+		t.Fatal("expected URL to resolve")
+	}
+	want := `http://www.google.com/search?btnI=I'm%20Feeling%20Lucky&q=a%22b`
+	if got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}

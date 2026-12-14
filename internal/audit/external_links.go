@@ -59,6 +59,7 @@ type externalLinkResult struct {
 	statusCode int
 	location   string // redirect destination if applicable
 	timeout    bool
+	notChecked bool // host rate-limited us (429 after GET); no verdict
 	err        error
 }
 
@@ -164,6 +165,10 @@ func (c *ExternalLinkChecker) CheckSite(ctx context.Context, pages []*model.Page
 		sources := urlPages[entry.url]
 		detail := "linked from: " + strings.Join(dedupStrings(sources), ", ")
 
+		if res.notChecked {
+			continue
+		}
+
 		if res.timeout {
 			issues = append(issues, model.Issue{
 				CheckName: "external-links/timeout",
@@ -211,10 +216,37 @@ func (c *ExternalLinkChecker) CheckSite(ctx context.Context, pages []*model.Page
 	return issues
 }
 
-// checkExternalURL performs a HEAD request (falling back to GET on 405) and
-// returns the result.
+// checkExternalURL performs a HEAD request and returns the result. Many hosts
+// refuse HEAD (403, 405, 429) or drop the connection, so those cases are retried
+// once with GET. A 429 that survives the GET means the host is rate-limiting us,
+// not that the link is broken: it is reported as not checked.
 func (c *ExternalLinkChecker) checkExternalURL(ctx context.Context, targetURL string) externalLinkResult {
-	req, err := http.NewRequestWithContext(ctx, http.MethodHead, targetURL, nil)
+	res := c.doExternal(ctx, http.MethodHead, targetURL)
+	if res.timeout || !headRefused(res) {
+		return res
+	}
+	res = c.doExternal(ctx, http.MethodGet, targetURL)
+	if res.statusCode == http.StatusTooManyRequests {
+		res.notChecked = true
+	}
+	return res
+}
+
+// headRefused reports whether a HEAD result warrants a GET retry.
+func headRefused(res externalLinkResult) bool {
+	if res.err != nil {
+		return true
+	}
+	switch res.statusCode {
+	case http.StatusForbidden, http.StatusMethodNotAllowed, http.StatusTooManyRequests:
+		return true
+	}
+	return false
+}
+
+// doExternal issues one request with the given method.
+func (c *ExternalLinkChecker) doExternal(ctx context.Context, method, targetURL string) externalLinkResult {
+	req, err := http.NewRequestWithContext(ctx, method, targetURL, nil)
 	if err != nil {
 		return externalLinkResult{url: targetURL, err: err}
 	}
@@ -232,34 +264,6 @@ func (c *ExternalLinkChecker) checkExternalURL(ctx context.Context, targetURL st
 			getAuditLogger().Warn().Err(cerr).Str("url", targetURL).Msg("resp body close failed")
 		}
 	}()
-
-	// Fall back to GET if HEAD is not allowed.
-	if resp.StatusCode == http.StatusMethodNotAllowed {
-		req2, err2 := http.NewRequestWithContext(ctx, http.MethodGet, targetURL, nil)
-		if err2 != nil {
-			return externalLinkResult{url: targetURL, err: err2}
-		}
-		req2.Header.Set("User-Agent", "scry-link-checker/1.0")
-
-		resp2, err2 := c.client.Do(req2)
-		if err2 != nil {
-			if isTimeoutError(err2) {
-				return externalLinkResult{url: targetURL, timeout: true}
-			}
-			return externalLinkResult{url: targetURL, err: err2}
-		}
-		defer func() {
-			if cerr := resp2.Body.Close(); cerr != nil {
-				getAuditLogger().Warn().Err(cerr).Str("url", targetURL).Msg("resp body close failed")
-			}
-		}()
-
-		return externalLinkResult{
-			url:        targetURL,
-			statusCode: resp2.StatusCode,
-			location:   resp2.Header.Get("Location"),
-		}
-	}
 
 	return externalLinkResult{
 		url:        targetURL,
