@@ -372,3 +372,18 @@ func TestLinkChecker_CheckSite(t *testing.T) {
 		})
 	}
 }
+
+func TestLinkChecker_RedirectedLinkIsNotOrphan(t *testing.T) {
+	pages := []*model.Page{
+		{URL: "https://example.com/", StatusCode: 200, Depth: 0, Links: []string{"https://example.com/blog"}},
+		{
+			URL: "https://example.com/blog/", StatusCode: 200, Depth: 1,
+			RedirectChain: []string{"https://example.com/blog"},
+		},
+	}
+	for _, iss := range NewLinkChecker().CheckSite(context.Background(), pages) {
+		if iss.CheckName == "links/orphan-page" {
+			t.Fatalf("page reached through a redirect must not be an orphan: %+v", iss)
+		}
+	}
+}

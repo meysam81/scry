@@ -65,7 +65,7 @@ func (c *Crawler) Run(ctx context.Context, seedURL string) (*model.CrawlResult, 
 	// Track sitemap URLs to mark pages later.
 	sitemapSet := make(map[string]bool, len(sitemapURLs))
 	for _, u := range sitemapURLs {
-		sitemapSet[u] = true
+		sitemapSet[normalizeRawURL(u)] = true
 		frontier.Add(u, 1)
 	}
 

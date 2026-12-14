@@ -98,11 +98,19 @@ func (c *LinkChecker) CheckSite(_ context.Context, pages []*model.Page) []model.
 	for _, p := range pages {
 		pageByURL[p.URL] = p
 	}
+	// A link to a URL that redirected points at the page it landed on.
+	for _, p := range pages {
+		for _, from := range p.RedirectChain {
+			if _, exists := pageByURL[from]; !exists {
+				pageByURL[from] = p
+			}
+		}
+	}
 
 	for _, p := range pages {
 		for _, link := range p.Links {
-			if _, exists := pageByURL[link]; exists {
-				linkedFrom[link] = append(linkedFrom[link], p.URL)
+			if target, exists := pageByURL[link]; exists {
+				linkedFrom[target.URL] = append(linkedFrom[target.URL], p.URL)
 			}
 		}
 	}

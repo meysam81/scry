@@ -123,3 +123,16 @@ func TestFrontier_LenAndSeen(t *testing.T) {
 		t.Errorf("Seen = %d, want 3 (Seen should not decrease)", f.Seen())
 	}
 }
+
+func TestFrontier_EmptyPathIsRoot(t *testing.T) {
+	f := NewFrontier("example.com", 0, nil, nil)
+	if !f.Add("https://example.com", 0) {
+		t.Fatal("seed should be added")
+	}
+	if f.Add("https://example.com/", 1) {
+		t.Fatal("trailing-slash form is the same URL")
+	}
+	if task, _ := f.Dequeue(); task.URL != "https://example.com/" {
+		t.Errorf("queued %q, want trailing slash", task.URL)
+	}
+}

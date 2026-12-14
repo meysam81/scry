@@ -121,3 +121,22 @@ func TestResolveURL_EncodesSpacesInQuery(t *testing.T) {
 		t.Errorf("got %q, want %q", got, want)
 	}
 }
+
+func TestParseHTML_SkipsResourceHints(t *testing.T) {
+	base, _ := url.Parse("https://example.com/")
+	body := []byte(`<link rel=preconnect href=https://fonts.googleapis.com>
+<link rel="dns-prefetch" href="https://fonts.gstatic.com">
+<link rel=stylesheet href=https://cdn.example.net/a.css>`)
+	_, assets := ParseHTML(base, body)
+	if len(assets) != 1 || assets[0] != "https://cdn.example.net/a.css" {
+		t.Errorf("assets = %v, want only the stylesheet", assets)
+	}
+}
+
+func TestResolveURL_EmptyPathBecomesSlash(t *testing.T) {
+	base, _ := url.Parse("https://example.com/")
+	got, _ := resolveURL(base, "https://example.com")
+	if got != "https://example.com/" {
+		t.Errorf("got %q", got)
+	}
+}
