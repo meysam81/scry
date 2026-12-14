@@ -74,3 +74,21 @@ store:
   shot 03-sarif.png 34 "scry crawl $url --output sarif --output-file results.sarif; sed -n '/\"results\"/,\$p' results.sarif | sed 's/^      //'"
   shot 04-ci-exit.png 36 "scry crawl $url --fail-on critical --filter-category links --filter-severity critical;echo \"exit: \$?\""
   ls -l "$out"
+
+# README screencast (assets/demo.gif) plus store/demo.mp4 and store/demo.png,
+# from demo/scry.tape: a real crawl of meysam.io. Run it after `just store`,
+# which empties store/. Needs nix and network access.
+demo:
+  #!/usr/bin/env bash
+  set -euo pipefail
+  work="$(mktemp -d)"
+  trap 'rm -rf "$work"' EXIT
+  nixbin() { echo "$(nix build "nixpkgs#$1" --no-link --print-out-paths | head -n1)"; }
+  mono="$(nixbin jetbrains-mono)/share/fonts/truetype"
+  mkdir -p store "$work/bin" "$work/fc"
+  cat > "$work/fc/fonts.conf" <<CONF
+  <?xml version="1.0"?><!DOCTYPE fontconfig SYSTEM "fonts.dtd"><fontconfig>
+  <dir>$mono</dir><cachedir>$work/fc/cache</cachedir></fontconfig>
+  CONF
+  go build -trimpath -o "$work/bin/scry" .
+  FONTCONFIG_FILE="$work/fc/fonts.conf" DEMO_BIN="$work/bin" "$(nixbin vhs)/bin/vhs" demo/scry.tape

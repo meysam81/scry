@@ -19,6 +19,10 @@
   <a href="#verify-the-image"><img alt="Image signed with cosign" src="https://img.shields.io/badge/image-signed%20with%20cosign-5b3cc4?logo=sigstore&logoColor=white&style=flat-square"></a>
 </p>
 
+<p align="center">
+  <img src="assets/demo.gif" alt="scry crawls 30 pages of meysam.io in under two seconds and opens the report in less: a summary by severity and category, then a search jumps to the missing Content-Security-Policy findings">
+</p>
+
 A page can return `200` and still ship without a canonical link, a Content-Security-Policy header,
 a skip-navigation link or a valid JSON-LD block, and nobody notices until rankings or a security
 review say so. Scry follows the links on your site, fetches each page, runs its checks against
