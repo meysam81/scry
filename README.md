@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <img src="assets/demo.gif" alt="scry crawls 30 pages of meysam.io in under two seconds and opens the report in less: a summary by severity and category, then a search jumps to the missing Content-Security-Policy findings">
+  <img src="assets/demo.gif" alt="scry crawls 30 pages of meysam.io and opens the report in less: a summary by severity and category, then a search jumps to the missing Content-Security-Policy findings">
 </p>
 
 A page can return `200` and still ship without a canonical link, a Content-Security-Policy header,
