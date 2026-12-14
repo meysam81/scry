@@ -90,6 +90,21 @@ func TestAccessibilityChecker_MissingFormLabel(t *testing.T) {
 			wantIssue: false,
 		},
 		{
+			name:      "named anchor without href is not a link",
+			html:      `<html><body><a id="__codelineno-0-1" name="__codelineno-0-1"></a></body></html>`,
+			wantIssue: false,
+		},
+		{
+			name:      "link with title",
+			html:      `<html><body><a href="/" title="Home"></a></body></html>`,
+			wantIssue: false,
+		},
+		{
+			name:      "link with aria-labelledby",
+			html:      `<html><body><span id="l">Home</span><a href="/" aria-labelledby="l"></a></body></html>`,
+			wantIssue: false,
+		},
+		{
 			name:      "empty aria-label still flagged",
 			html:      `<html><body><input type="text" aria-label="  "></body></html>`,
 			wantIssue: true,

@@ -75,6 +75,8 @@ func getAttr(t html.Token, name string) string {
 	return ""
 }
 
+var queryEscaper = strings.NewReplacer(" ", "%20", `"`, "%22", "<", "%3C", ">", "%3E")
+
 // resolveURL resolves a potentially relative URL against the base, strips fragments,
 // and filters out non-http schemes.
 func resolveURL(base *url.URL, raw string) (string, bool) {
@@ -99,6 +101,10 @@ func resolveURL(base *url.URL, raw string) (string, bool) {
 	if resolved.Scheme != "http" && resolved.Scheme != "https" {
 		return "", false
 	}
+
+	// Browsers percent-encode these in a query; Go sends them raw, and servers
+	// answer 400 to a request line with a space in it.
+	resolved.RawQuery = queryEscaper.Replace(resolved.RawQuery)
 
 	// Strip fragment.
 	resolved.Fragment = ""
