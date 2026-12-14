@@ -1,5 +1,22 @@
 # Changelog
 
+## [0.0.4](https://github.com/meysam81/scry/compare/v0.0.3...v0.0.4) (2026-12-14)
+
+
+### Bug Fixes
+
+* stop false positives on orphan pages, resource hints, HEAD-only 404 and bare-host URLs ([#67](https://github.com/meysam81/scry/issues/67)) ([3c329d2](https://github.com/meysam81/scry/commit/3c329d28fae6f8ec95c70483cbd199d3d1c51df5))
+
+
+### Documentation
+
+* add a screencast of a real crawl to the README ([#64](https://github.com/meysam81/scry/issues/64)) ([544e01e](https://github.com/meysam81/scry/commit/544e01e1b2454c0197f12a348e4186e9e1709ef5))
+
+
+### Tests
+
+* make go test ./... pass from any checkout ([#65](https://github.com/meysam81/scry/issues/65)) ([e65bf84](https://github.com/meysam81/scry/commit/e65bf8478d939373a6e8c39022fda4ec8a28d17c))
+
 ## [0.0.3](https://github.com/meysam81/scry/compare/v0.0.2...v0.0.3) (2026-12-14)
 
 
