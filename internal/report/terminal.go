@@ -7,7 +7,8 @@ import (
 	"os"
 	"sort"
 
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/colorprofile"
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/meysam81/scry/internal/model"
 )
@@ -19,14 +20,38 @@ type TerminalReporter struct{}
 // Name returns "terminal".
 func (r *TerminalReporter) Name() string { return "terminal" }
 
+// colorSwitches reads the colour switches the way lipgloss v1 (termenv) read
+// them, so the move to v2 changes nobody's report.
+//
+//   - plain: no styling at all. NO_COLOR with any value, CLICOLOR=0, or CI
+//     with any value.
+//   - forced: colour even when the destination is not a terminal.
+//     CLICOLOR_FORCE with any value but "0". It overrides CLICOLOR and CI,
+//     never NO_COLOR.
+func colorSwitches(getenv func(string) string) (plain, forced bool) {
+	force := getenv("CLICOLOR_FORCE")
+	forced = force != "" && force != "0"
+	plain = getenv("NO_COLOR") != "" || (!forced && (getenv("CLICOLOR") == "0" || getenv("CI") != ""))
+	return plain, forced
+}
+
 // Write formats result as a colourful terminal report and writes it to w.
 func (r *TerminalReporter) Write(_ context.Context, result *model.CrawlResult, w io.Writer) error {
 	if result == nil {
 		return nil
 	}
-	noColor := os.Getenv("NO_COLOR") != ""
+	noColor, forced := colorSwitches(os.Getenv)
+	env := os.Environ()
+	if forced {
+		// colorprofile takes fewer spellings of "on" than colorSwitches does.
+		env = append(env, "CLICOLOR_FORCE=1")
+	}
+	// lipgloss v2 always renders ANSI sequences. This writer keeps them only
+	// when w is a terminal or colour is forced, and downgrades them to what
+	// the terminal supports.
+	w = colorprofile.NewWriter(w, env)
 
-	// Define styles — disabled when NO_COLOR is set.
+	// Define styles — disabled when the environment asks for plain output.
 	var (
 		titleStyle    lipgloss.Style
 		criticalStyle lipgloss.Style
