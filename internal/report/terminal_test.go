@@ -3,6 +3,7 @@ package report
 import (
 	"bytes"
 	"context"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -166,5 +167,31 @@ func TestTerminalReporterNoColor(t *testing.T) {
 	// Should still contain the text content.
 	if !strings.Contains(out, "Scry Audit Report") {
 		t.Error("output missing header when NO_COLOR is set")
+	}
+}
+
+// A buffer is not a terminal, so the report written to it must be plain text
+// even when nothing asks for colour to be turned off.
+func TestWritePlainWhenNotATerminal(t *testing.T) {
+	for _, name := range []string{"NO_COLOR", "CLICOLOR_FORCE", "TTY_FORCE"} {
+		t.Setenv(name, "") // restored when the test ends
+		if err := os.Unsetenv(name); err != nil {
+			t.Fatalf("unset %s: %v", name, err)
+		}
+	}
+
+	r := &TerminalReporter{}
+	var buf bytes.Buffer
+
+	if err := r.Write(context.Background(), sampleResult(), &buf); err != nil {
+		t.Fatalf("Write() error: %v", err)
+	}
+
+	out := buf.String()
+	if strings.Contains(out, "\x1b[") {
+		t.Errorf("output to a non-terminal contains ANSI escape sequences:\n%q", out)
+	}
+	if !strings.Contains(out, "Scry Audit Report") {
+		t.Error("output missing header")
 	}
 }

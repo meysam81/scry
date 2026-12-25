@@ -7,7 +7,8 @@ import (
 	"os"
 	"sort"
 
-	"github.com/charmbracelet/lipgloss"
+	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/colorprofile"
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/meysam81/scry/internal/model"
 )
@@ -24,6 +25,9 @@ func (r *TerminalReporter) Write(_ context.Context, result *model.CrawlResult, w
 	if result == nil {
 		return nil
 	}
+	// lipgloss v2 always renders ANSI sequences. This writer keeps them only
+	// when w is a terminal, and downgrades them to what that terminal supports.
+	w = colorprofile.NewWriter(w, os.Environ())
 	noColor := os.Getenv("NO_COLOR") != ""
 
 	// Define styles — disabled when NO_COLOR is set.
